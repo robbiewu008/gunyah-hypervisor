@@ -74,7 +74,12 @@ class TToken(str):
         if token:
             line = token.line
             column = token.column
-            pos_in_stream = token.pos_in_stream
+            if hasattr(token, 'pos_in_stream'):
+                pos_in_stream = token.pos_in_stream
+            elif hasattr(token, 'start_pos'):
+                pos_in_stream = token.start_pos
+            else:
+                pos_in_stream = None
 
         self.program = program
         self.line = line

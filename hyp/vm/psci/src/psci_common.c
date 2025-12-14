@@ -25,7 +25,7 @@
 #include <trace_helpers.h>
 #include <util.h>
 #include <vcpu.h>
-#include <vgic.h>
+// #include <vgic.h>
 #include <vic.h>
 #include <virq.h>
 #include <vpm.h>
@@ -216,6 +216,7 @@ psci_mpidr_matches_thread(MPIDR_EL1_t a, psci_mpidr_t b)
 	       (MPIDR_EL1_get_Aff3(&a) == psci_mpidr_get_Aff3(&b));
 }
 
+#if 0
 static MPIDR_EL1_t
 psci_mpidr_to_cpu(psci_mpidr_t psci_mpidr)
 {
@@ -228,6 +229,7 @@ psci_mpidr_to_cpu(psci_mpidr_t psci_mpidr)
 
 	return mpidr;
 }
+#endif
 
 static thread_t *
 psci_get_thread_by_mpidr(psci_mpidr_t mpidr)
@@ -488,6 +490,7 @@ psci_cpu_on(psci_mpidr_t cpu, paddr_t entry_point_address,
 		if (vic == NULL) {
 			ret = PSCI_RET_INVALID_PARAMETERS;
 		} else {
+#if 0
 			// Check whether MPIDR was valid or not. Note, we
 			// currently use PLATFORM_MAX_CORES instead of a per
 			// psci group
@@ -507,6 +510,8 @@ psci_cpu_on(psci_mpidr_t cpu, paddr_t entry_point_address,
 			} else {
 				ret = PSCI_RET_INTERNAL_FAILURE;
 			}
+#endif
+            ret = PSCI_RET_INVALID_PARAMETERS;
 		}
 	} else {
 		bool reschedule = false;

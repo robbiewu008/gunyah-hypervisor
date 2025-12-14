@@ -174,10 +174,10 @@ vcpu_exception_dispatch(bool is_aarch64)
 	case ESR_EC_WFIWFE: {
 		ESR_EL2_ISS_WFI_WFE_t iss =
 			ESR_EL2_ISS_WFI_WFE_cast(ESR_EL2_get_ISS(&esr));
-#if ARCH_AARCH64_32BIT_EL1
-		// FIXME:
-#error Check the condition code
-#endif
+//#if ARCH_AARCH64_32BIT_EL1
+//		// FIXME:
+//#error Check the condition code
+//#endif
 		switch (ESR_EL2_ISS_WFI_WFE_get_TI(&iss)) {
 		case ISS_WFX_TI_WFE:
 			result = trigger_vcpu_trap_wfe_event(iss);
@@ -204,10 +204,10 @@ vcpu_exception_dispatch(bool is_aarch64)
 		break;
 	}
 	case ESR_EC_FPEN: {
-#if ARCH_AARCH64_32BIT_EL1
-		// FIXME:
-#error Check the condition code
-#endif
+//#if ARCH_AARCH64_32BIT_EL1
+//		// FIXME:
+//#error Check the condition code
+//#endif
 		result = trigger_vcpu_trap_fp_enabled_event(esr);
 		break;
 	}

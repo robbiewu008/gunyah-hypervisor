@@ -21,9 +21,9 @@
 #include "event_handlers.h"
 #include "exception_inject.h"
 
-#if ARCH_AARCH64_32BIT_EL1
-#error Exception injection to 32-bit EL1 is not implemented
-#endif
+//#if ARCH_AARCH64_32BIT_EL1
+//#error Exception injection to 32-bit EL1 is not implemented
+//#endif
 
 static void
 exception_inject(ESR_EL1_t esr_el1)

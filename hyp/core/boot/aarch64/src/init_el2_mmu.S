@@ -114,6 +114,13 @@ function_end aarch64_init_generate_seed
 // 15:8  - Attr1 - 0xFF - Normal inner/outer WB/RA/WA
 // 7:0   - Attr0 - 0x44 - Normal inner/outer non-cachable.
 #define MAIR_ATTRIDX_NORMAL 1
+#define MAIR_ATTRIDX_DEVICE_NGN_RNE 7
+
+#define LOWER_ATTRIBUTES_DEV_RW (\
+		(MAIR_ATTRIDX_DEVICE_NGN_RNE << VSMAv8_ATTRIDX_SHIFT) | \
+		(VSMAv8_SH_NON_SHAREABLE << VSMAv8_SH_SHIFT) | \
+		(1 << VSMAv8_AF_SHIFT) | \
+		(VSMAv8_AP_RW_EL0_NONE << VSMAv8_AP_SHIFT))
 
 #define LOWER_ATTRIBUTES_HYP (\
 		(MAIR_ATTRIDX_NORMAL << VSMAv8_ATTRIDX_SHIFT) | \
@@ -143,9 +150,24 @@ function_end aarch64_init_generate_seed
 
 // Note: the nested macros are are needed to expand the config to a number
 // before it is pasted into the enum macro name.
-#define TCR_PS TCR_PS_FOR_CONFIG(PLATFORM_PHYS_ADDRESS_BITS)
-#define TCR_PS_FOR_CONFIG(x) TCR_PS_FOR_SIZE(x)
-#define TCR_PS_FOR_SIZE(x) ENUM_TCR_PS_SIZE_##x##BITS
+// The TCR PS field only supports a discrete set of sizes. The platform config
+// may specify an intermediate number of implemented PA bits (e.g. 37), so we
+// round up to the next supported PS encoding.
+#if (PLATFORM_PHYS_ADDRESS_BITS) <= 32
+#define TCR_PS ENUM_TCR_PS_SIZE_32BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 36
+#define TCR_PS ENUM_TCR_PS_SIZE_36BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 40
+#define TCR_PS ENUM_TCR_PS_SIZE_40BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 42
+#define TCR_PS ENUM_TCR_PS_SIZE_42BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 44
+#define TCR_PS ENUM_TCR_PS_SIZE_44BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 48
+#define TCR_PS ENUM_TCR_PS_SIZE_48BITS
+#else
+#define TCR_PS ENUM_TCR_PS_SIZE_52BITS
+#endif
 
 #if defined(ARCH_ARM_FEAT_VHE)
 #define TCR_EL2_HYP ( \
@@ -299,6 +321,15 @@ function_end aarch64_init_kaslr
 //    x30: Physical address of return (to be translated to virtual address)
 //    x19-x28: preserved as per AAPCS64
 function aarch64_init_address_space, section=nosection
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+	abs64	x27, PLATFORM_UART_BASE
+1:	ldr	w26, [x27, #0x18]
+	tst	w26, #0x20
+	b.ne	1b
+	mov	w26, '0'
+	str	w26, [x27, #0x00]
+#endif
+
 	// Ensure TLB-EL2 is clean, dsb and isb deferred until before mmu enable
 	tlbi	alle2
 
@@ -346,6 +377,25 @@ function aarch64_init_address_space, section=nosection
 	// -- on enabling the MMU, the resulting prefetch abort will jump there
 	msr	VBAR_EL2, x9
 
+	// Map the SoC MMIO 1GiB region containing PLATFORM_UART_BASE as a 1:1
+	// device mapping. This keeps early UART MMIO working after we enable the
+	// MMU and take the expected prefetch abort into vectors_boot_aarch64.
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+	abs64	x9, PLATFORM_UART_BASE
+	bic	x9, x9, MASK_1GiB
+#if defined(ARCH_ARM_FEAT_VHE)
+	ubfx	x10, x9, VSMAv8_ADDRESS_BITS_LEVEL1, HYP_ASPACE_HIGH_BITS - VSMAv8_ADDRESS_BITS_LEVEL1
+#else
+	ubfx	x10, x9, VSMAv8_ADDRESS_BITS_LEVEL1, HYP_ASPACE_LOW_BITS - VSMAv8_ADDRESS_BITS_LEVEL1
+#endif
+	adrl	x11, aarch64_pt_ttbr_level1
+	add	x11, x11, x10, lsl VSMAv8_ENTRY_BITS
+	orr	x13, x9, VSMAv8_BLOCK_TYPE
+	movz	x10, LOWER_ATTRIBUTES_DEV_RW
+	orr	x13, x13, x10
+	str	x13, [x11]
+#endif
+
 	// Skip the PT setup if this is not the first boot
 	cbz	w2, LOCAL(aarch64_init_address_space_warm)
 
@@ -353,13 +403,14 @@ function aarch64_init_address_space, section=nosection
 	// - create hypervisor text/ro 2MB mapping
 	adrl	x13, aarch64_pt_ttbr_level2
 	// -- calculate 2MB table entries
+	// Note: use x14 (KASLR base) instead of x9 which may have been overwritten by UART mapping
 #if defined(ARCH_ARM_FEAT_VHE)
-	ubfx	x10, x9, VSMAv8_ADDRESS_BITS_LEVEL1, HYP_ASPACE_HIGH_BITS - VSMAv8_ADDRESS_BITS_LEVEL1
+	ubfx	x10, x14, VSMAv8_ADDRESS_BITS_LEVEL1, HYP_ASPACE_HIGH_BITS - VSMAv8_ADDRESS_BITS_LEVEL1
 #else
-	ubfx	x10, x9, VSMAv8_ADDRESS_BITS_LEVEL1, HYP_ASPACE_LOW_BITS - VSMAv8_ADDRESS_BITS_LEVEL1
+	ubfx	x10, x14, VSMAv8_ADDRESS_BITS_LEVEL1, HYP_ASPACE_LOW_BITS - VSMAv8_ADDRESS_BITS_LEVEL1
 #endif
 	add	x10, x12, x10, lsl VSMAv8_ENTRY_BITS	// x10 points to Level-1 table entry
-	ubfx	x11, x9, VSMAv8_ADDRESS_BITS_LEVEL2, VSMAv8_LEVEL_BITS
+	ubfx	x11, x14, VSMAv8_ADDRESS_BITS_LEVEL2, VSMAv8_LEVEL_BITS
 	add	x11, x13, x11, lsl VSMAv8_ENTRY_BITS	// x11 points to Level-2 table entry
 	// -- construct Level-1 table entry
 	// Set initial entry count in the level below. Assume there's two entries.
@@ -442,11 +493,39 @@ local aarch64_init_address_space_warm:
 	isb
 
 	// Setup SCTLR and Enable MMU
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+1:	ldr	w26, [x27, #0x18]
+	tst	w26, #0x20
+	b.ne	1b
+	mov	w26, '1'
+	str	w26, [x27, #0x00]
+#endif
 	abs64	x9, SCTLR_EL2_VM_HYP
 	msr	SCTLR_EL2, x9
 	// MMU is enabled, still 1:1
 	// NOTE: We expect to fault here, and jump to the vector!
 	isb
+
+#if defined(PLATFORM_RPI5) && (PLATFORM_RPI5 != 0)
+	// RPi5 firmware sometimes leaves an identity mapping covering the current
+	// executing address, so the expected prefetch abort may not occur.
+	// If we reach here, switch to the normal/emergency vectors and continue.
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+1:	ldr	w26, [x27, #0x18]
+	tst	w26, #0x20
+	b.ne	1b
+	mov	w26, 'n'
+	str	w26, [x27, #0x00]
+#endif
+	adr	x9, kernel_vectors_aarch64
+	adr	x10, emergency_vectors_aarch64
+	cmp	w2, 0
+	csel	x9, x9, x10, eq
+	msr	VBAR_EL2, x9
+	isb
+	msr	DAIFclr, 4
+	ret	x30
+#endif
 
 1:	// SHOULD NOT GET HERE!
 	b	1b
@@ -475,6 +554,15 @@ vector_aarch64_\name\():
 vectors_boot_aarch64:
 
 boot_vector self_sync_mmu_init 0x0
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+	// Marker: we reached the MMU-init prefetch abort vector.
+	abs64	x11, PLATFORM_UART_BASE
+1:	ldr	w12, [x11, #0x18]
+	tst	w12, #0x20
+	b.ne	1b
+	mov	w12, 'v'
+	str	w12, [x11, #0x00]
+#endif
 	// For the first boot we must use the emergency vectors
 	adr	x9, kernel_vectors_aarch64
 	adr	x10, emergency_vectors_aarch64

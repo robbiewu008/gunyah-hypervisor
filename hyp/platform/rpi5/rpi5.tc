@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+define CLIENT_ID_HYP constant uint32 = 0;
+define irq_t newtype uint32;
+
+extend hyp_env_data structure {
+    gicd_base type paddr_t;
+    gicr_base type paddr_t;
+};
+
+#if defined (PLATFORM_PSCI_USE_ORIGINAL_POWERSTATE_FORMAT)
+extend psci_suspend_powerstate bitfield {
+	delete StateID;
+	15:0	StateID bitfield psci_suspend_powerstate_stateid;
+};
+
+define psci_suspend_powerstate_stateid bitfield<16> {
+	3:0	cpu	type psci_cpu_state_t;
+	7:4	cluster	type psci_cluster_state_t;
+		others	unknown=0;
+};
+#endif
+
+define psci_cpu_state_t newtype uint32;
+define psci_cluster_state_t newtype uint32;
+define psci_cluster_state_L3_t newtype uint32;

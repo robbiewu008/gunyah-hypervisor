@@ -422,7 +422,7 @@ graph.add_env('TARGET_CC', '${CLANG} -target ${TARGET_TRIPLE}')
 graph.add_env('TARGET_LD', '${TARGET_CC} -fuse-ld=lld')
 
 # Use Clang to preprocess DSL files.
-graph.add_env('CPP', '${CLANG}-cpp -target ${TARGET_TRIPLE}')
+graph.add_env('CPP', '${CLANG} -E -target ${TARGET_TRIPLE}')
 
 # Use C18. For the purposes of MISRA, the language is C99 and all differences
 # between C99 and C18 are language extensions permitted by a project deviation
@@ -440,6 +440,14 @@ graph.append_env('CFLAGS', '-Wno-c++98-compat')
 graph.append_env('CFLAGS', '-Wno-c++-compat')
 # No need for pre-C99 compatibility; we always use C18
 graph.append_env('CFLAGS', '-Wno-declaration-after-statement')
+# No need for pre-C11 compatibility warnings as we use C18
+graph.append_env('CFLAGS', '-Wno-pre-c11-compat')
+# Disable unsafe buffer usage warning (new in Clang 16+)
+graph.append_env('CFLAGS', '-Wno-unsafe-buffer-usage')
+# Disable tautological value range compare warning
+graph.append_env('CFLAGS', '-Wno-tautological-value-range-compare')
+# Disable empty translation unit warning
+graph.append_env('CFLAGS', '-Wno-empty-translation-unit')
 # No need for GCC compatibility
 graph.append_env('CFLAGS', '-Wno-gcc-compat')
 # Allow GCC's _Alignof(lvalue) as a project deviation from MISRA rule 1.2.
@@ -1432,7 +1440,8 @@ graph.add_target([sym_version_header], 'sym_version_gen', always=True)
 # Add module interfaces to the global CPPFLAGS
 for interface in sorted(interfaces):
     d = os.path.join(interface_base, interface, 'include')
-    graph.append_env('CPPFLAGS', '-I ' + relpath(d))
+    if os.path.isdir(d) or d.startswith(build_dir):
+        graph.append_env('CPPFLAGS', '-I ' + relpath(d))
 
 #
 # Top-level targets

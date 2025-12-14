@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+module gicv2
+
+subscribe boot_cold_init
+subscribe boot_cpu_cold_init
+    priority 10
+subscribe boot_cpu_warm_init
+    require_preempt_disabled

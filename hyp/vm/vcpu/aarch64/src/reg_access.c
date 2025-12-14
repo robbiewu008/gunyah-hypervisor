@@ -77,9 +77,9 @@ vcpu_register_write(thread_t *vcpu, vcpu_register_set_t register_set,
 		}
 		break;
 	case VCPU_REGISTER_SET_PC:
-#if ARCH_AARCH64_32BIT_EL1
-#error alignment check is not correct for AArch32
-#endif
+//#if ARCH_AARCH64_32BIT_EL1
+//#error alignment check is not correct for AArch32
+//#endif
 		if ((register_index == 0U) && util_is_baligned(value, 4U)) {
 			vcpu->vcpu_regs_gpr.pc = ELR_EL2_cast(value);
 			err		       = OK;

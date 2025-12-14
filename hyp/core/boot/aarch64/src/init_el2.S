@@ -50,6 +50,11 @@ function aarch64_init, section=nosection
 	// Disable debug, aborts and interrupts.
 	msr	DAIFSet, 0xf
 
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+	// Early progress markers on RPi5 (PL011).
+	abs64	x26, PLATFORM_UART_BASE
+#endif
+
 	// Save the seed
 	adrl	x20, hypervisor_prng_seed
 	stp	x0, x1, [x20]
@@ -59,6 +64,14 @@ function aarch64_init, section=nosection
 	abs64	x9, SCTLR_EL2_BOOT
 	msr	SCTLR_EL2, x9
 	isb
+
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+1:	ldr	w27, [x26, #0x18]
+	tst	w27, #0x20
+	b.ne	1b
+	mov	w27, 'a'
+	str	w27, [x26, #0x00]
+#endif
 
 	// Save logical CPU number in w20 (call-preserved)
 	mov	w20, w4
@@ -70,9 +83,25 @@ function aarch64_init, section=nosection
 	adrl	x10, aarch64_boot_stack + BOOT_STACK_SIZE
 	mov	sp, x10
 
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+1:	ldr	w27, [x26, #0x18]
+	tst	w27, #0x20
+	b.ne	1b
+	mov	w27, 's'
+	str	w27, [x26, #0x00]
+#endif
+
 	// Initialize the KASLR and return base virtual address
 	bl	aarch64_init_kaslr
 	// x0 return has hypervisor KASLR base address
+
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+1:	ldr	w27, [x26, #0x18]
+	tst	w27, #0x20
+	b.ne	1b
+	mov	w27, 'k'
+	str	w27, [x26, #0x00]
+#endif
 
 	bic	x2, x0, 0x1fffff	// relocation offset
 	adrl	x0, _DYNAMIC		// get address of _DYNAMIC
@@ -81,8 +110,25 @@ function aarch64_init, section=nosection
 	// Apply ELF relocations
 	bl	boot_rel_fixup
 
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+1:	ldr	w27, [x26, #0x18]
+	tst	w27, #0x20
+	b.ne	1b
+	mov	w27, 'r'
+	str	w27, [x26, #0x00]
+#endif
+
 	// Initialize and enable the MMU
 	mov	x2, 1
+	// Marker just before MMU init (useful if the MMU init changes the UART VA mapping).
+#if defined(RPI5_EARLY_UART_PRINT) && (RPI5_EARLY_UART_PRINT != 0)
+1:	ldr	w27, [x26, #0x18]
+	tst	w27, #0x20
+	b.ne	1b
+	mov	w27, 'p'
+	str	w27, [x26, #0x00]
+#endif
+
 	bl	aarch64_init_address_space
 
 	// w20 - contains logical cpu number

@@ -99,6 +99,7 @@ class TopLevel:
         # FIXME: move to a template file
         output = "// Automatically generated. Do not modify.\n//\n"
         output += '// ' + '\n// '.join(default_copyright.split('\n')) + '\n\n'
+        output += "#pragma once\n\n"
         output += "\n"
         output += "#include <stddef.h>\n"
         output += "#include <stdint.h>\n"
@@ -3112,5 +3113,8 @@ class TransformTypes(Transformer):
                     yield ast_nodes.TToken(str(c), c, self.program)
                 else:
                     yield c
-            except Discard:
-                pass
+            except (Discard, Exception) as e:
+                if isinstance(e, Discard):
+                    pass
+                else:
+                    raise e

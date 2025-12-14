@@ -4004,11 +4004,24 @@ vtcr_get_tg0_code(size_t granule_shift)
 }
 
 #if !defined(HOST_TEST)
-// Note: the nested macros are are needed to expand the config to a number
-// before it is pasted into the enum name.
-#define PLATFORM_TCR_PS	     TCR_PS_FOR_CONFIG(PLATFORM_PHYS_ADDRESS_BITS)
-#define TCR_PS_FOR_CONFIG(x) TCR_PS_FOR_SIZE(x)
-#define TCR_PS_FOR_SIZE(x)   TCR_PS_SIZE_##x##BITS
+// The TCR PS field only supports a discrete set of sizes. The platform config
+// may specify an intermediate number of implemented PA bits (e.g. 37), so we
+// round up to the next supported PS encoding.
+#if (PLATFORM_PHYS_ADDRESS_BITS) <= 32
+#define PLATFORM_TCR_PS TCR_PS_SIZE_32BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 36
+#define PLATFORM_TCR_PS TCR_PS_SIZE_36BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 40
+#define PLATFORM_TCR_PS TCR_PS_SIZE_40BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 42
+#define PLATFORM_TCR_PS TCR_PS_SIZE_42BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 44
+#define PLATFORM_TCR_PS TCR_PS_SIZE_44BITS
+#elif (PLATFORM_PHYS_ADDRESS_BITS) <= 48
+#define PLATFORM_TCR_PS TCR_PS_SIZE_48BITS
+#else
+#define PLATFORM_TCR_PS TCR_PS_SIZE_52BITS
+#endif
 
 static void
 pgtable_vm_init_regs(pgtable_vm_t *vm_pgtable)

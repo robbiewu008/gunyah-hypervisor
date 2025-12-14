@@ -31,6 +31,7 @@
 #define VCPU_TRACE_CONTEXT_SAVED 1
 #endif
 
+__attribute__((target("+fp+simd")))
 void
 vcpu_context_switch_load(void)
 {
@@ -152,6 +153,7 @@ vcpu_context_switch_load(void)
 	}
 }
 
+__attribute__((target("+fp+simd")))
 void
 vcpu_context_switch_save(void)
 {

@@ -25,7 +25,7 @@ vdevice_attach_phys(vdevice_t *vdevice, memextent_t *memextent)
 	return atomic_compare_exchange_strong_explicit(&memextent->vdevice,
 						       &null_vdevice, vdevice,
 						       memory_order_release,
-						       memory_order_release)
+						       memory_order_relaxed)
 		       ? OK
 		       : ERROR_BUSY;
 }

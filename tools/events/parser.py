@@ -55,7 +55,9 @@ class TransformToIR(Transformer):
         return event
 
     @v_args(meta=True)
-    def module(self, children, meta):
+    def module(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         assert not self.cur_event_dict
         m = Module(children)
         m.meta = meta
@@ -66,7 +68,9 @@ class TransformToIR(Transformer):
         return m
 
     @v_args(meta=True)
-    def interface(self, children, meta):
+    def interface(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         interface_name = next(c for c in children if isinstance(c, Symbol))
         for name, event in self.cur_event_dict.items():
             if not name.startswith(interface_name + "_"):
@@ -84,81 +88,116 @@ class TransformToIR(Transformer):
         return Include(''.join(str(c) for c in children))
 
     @v_args(meta=True)
-    def publish_event(self, children, meta):
+    def publish_event(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         return self._general_event(Event, children, meta)
 
     @v_args(meta=True)
-    def publish_handled_event(self, children, meta):
+    def publish_handled_event(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         return self._general_event(HandledEvent, children, meta)
 
     @v_args(meta=True)
-    def publish_multi_event(self, children, meta):
+    def publish_multi_event(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         return self._general_event(MultiEvent, children, meta)
 
     @v_args(meta=True)
-    def publish_setup_event(self, children, meta):
+    def publish_setup_event(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         return self._general_event(SetupEvent, children, meta)
 
     @v_args(meta=True)
-    def publish_selector_event(self, children, meta):
+    def publish_selector_event(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         return self._general_event(SelectorEvent, children, meta)
 
     @v_args(meta=True)
-    def symbol(self, children, meta):
+    def symbol(self, arg1, arg2):
+        # Lark 0.x: (children, meta)
+        # Lark 1.x: (meta, children)
+        if isinstance(arg1, list):
+            children, meta = arg1, arg2
+        else:
+            children, meta = arg2, arg1
+            
         sym = Symbol(*children)
         sym.meta = meta
         return sym
 
     @v_args(meta=True)
-    def event_param(self, children, meta):
+    def event_param(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         p = Param(children)
         p.meta = meta
         return p
 
     @v_args(meta=True)
-    def selector_param(self, children, meta):
+    def selector_param(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         p = SelectorParam(children)
         p.meta = meta
         return p
 
     @v_args(meta=True)
-    def count_param(self, children, meta):
+    def count_param(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         p = CountParam(children)
         p.meta = meta
         return p
 
     @v_args(meta=True)
-    def result(self, children, meta):
+    def result(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         r = Result(children)
         r.meta = meta
         return r
 
     @v_args(meta=True)
-    def void_result(self, children, meta):
+    def void_result(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         r = Result(children, void=True)
         r.meta = meta
         return r
 
     @v_args(meta=True)
-    def type_decl(self, children, meta):
+    def type_decl(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         t = Type(' '.join(str(c) for c in children))
         t.meta = meta
         return t
 
     @v_args(meta=True)
-    def selector_const(self, children, meta):
+    def selector_const(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         t = Type(' '.join(str(c) for c in children))
         t.meta = meta
         return t
 
     @v_args(meta=True)
-    def subscribe(self, children, meta):
+    def subscribe(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         s = Subscription(children)
         s.meta = meta
         return s
 
     @v_args(meta=True)
-    def selector(self, children, meta):
+    def selector(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         s = Selectors(children)
         s.meta = meta
         return s
@@ -172,7 +211,9 @@ class TransformToIR(Transformer):
         return Public()
 
     @v_args(meta=True)
-    def handler(self, children, meta):
+    def handler(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         h = Handler(*children)
         h.meta = meta
         return h
@@ -180,7 +221,9 @@ class TransformToIR(Transformer):
     handler_public = handler
 
     @v_args(meta=True)
-    def unwinder(self, children, meta):
+    def unwinder(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         u = Unwinder(*children)
         u.meta = meta
         return u
@@ -197,7 +240,9 @@ class TransformToIR(Transformer):
         return ExpectedArgs(args.values())
 
     @v_args(meta=True)
-    def priority(self, children, meta):
+    def priority(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         if children[0] in ('first', 'max'):
             c = Priority(math.inf)
         elif children[0] in ('last', 'min'):
@@ -210,31 +255,41 @@ class TransformToIR(Transformer):
         return c
 
     @v_args(meta=True)
-    def noreturn(self, children, meta):
+    def noreturn(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         c = NoReturn()
         c.meta = meta
         return c
 
     @v_args(meta=True)
-    def constexpr(self, children, meta):
-        c = ConstExpr(' '.join(children))
+    def constexpr(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
+        c = ConstExpr(' '.join(str(c) for c in children if c is not None))
         c.meta = meta
         return c
 
     @v_args(meta=True)
-    def success(self, children, meta):
-        c = Success(' '.join(children))
+    def success(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
+        c = Success(' '.join(str(c) for c in children if c is not None))
         c.meta = meta
         return c
 
     @v_args(meta=True)
-    def lock_name(self, children, meta):
-        c = LockName(''.join(children))
+    def lock_name(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
+        c = LockName(''.join(str(c) for c in children if c is not None))
         c.meta = meta
         return c
 
     @v_args(meta=True)
-    def lock_opt(self, children, meta):
+    def lock_opt(self, arg1, arg2):
+        if isinstance(arg1, list): children, meta = arg1, arg2
+        else: children, meta = arg2, arg1
         action, kind = children[0].rsplit()[-1].split('_')
         c = LockAnnotation(action, kind, children[1])
         c.meta = meta

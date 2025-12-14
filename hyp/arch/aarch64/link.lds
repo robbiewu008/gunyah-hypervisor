@@ -104,6 +104,7 @@ SECTIONS
 	image_virt_last = . - 1;
 	image_phys_last = . - 1 - image_virt_start + image_phys_start;
 	image_virt_end = .;
+	_image_size = image_phys_last - image_phys_start + 1;
 
 	/* Thread local storage - note, we do not support tdata! */
 	. = 0;

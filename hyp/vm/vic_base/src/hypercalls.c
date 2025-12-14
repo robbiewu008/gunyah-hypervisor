@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#if 0
+
 #include <hyptypes.h>
 
 #include <hypcall_def.h>
@@ -69,9 +71,15 @@ out:
 	return err;
 }
 
-error_t
+#include "hypercalls.h"
+
+#ifndef CAP_RIGHTS_VIC_ATTACH_VCPU
+#define CAP_RIGHTS_VIC_ATTACH_VCPU 0
+#endif
+
+hypercall_vic_configure_result_t
 hypercall_vic_configure(cap_id_t vic_cap, count_t max_vcpus, count_t max_virqs,
-			vic_option_flags_t vic_options, count_t max_msis)
+
 {
 	error_t	      err;
 	cspace_t     *cspace = cspace_get_self();
@@ -178,3 +186,5 @@ hypercall_vic_bind_msi_source(cap_id_t vic_cap, cap_id_t msi_source_cap)
 out:
 	return err;
 }
+
+#endif
